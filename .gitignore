@@ -1,0 +1,4 @@
+.DS_Store
+/outputs/pi-loop/
+/.agents/loop/**/__pycache__/
+/work/igarle-review/.local-evidence/

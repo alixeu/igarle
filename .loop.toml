@@ -1,0 +1,28 @@
+version = 1
+
+[project]
+allowed_paths = ["README.md", "docs/**", "src/**", "tests/**"]
+readable_paths = ["README.md", "docs/**", "src/**", "tests/**", "work/igarle-review/*.md", "work/igarle-review/*.py", "work/igarle-review/appendices/*.md", "work/igarle-review/six-pillars/*.md"]
+auto_paths = ["src/**", "tests/**"]
+
+[pi]
+model = "magpie/codex/gpt-6.2-astra"
+thinking = "medium"
+
+[pi.agents.plan]
+thinking = "high"
+
+[pi.agents.review]
+thinking = "high"
+
+[pi.agents.scout]
+thinking = "low"
+
+[checks.design]
+argv = ["/usr/bin/python3", "-B", "work/igarle-review/check_design_examples.py"]
+
+[github]
+repository = "alixeu/igarle"
+branch = "master"
+workflow = ".github/workflows/pi-loop.yml"
+required_job = "pi-loop"

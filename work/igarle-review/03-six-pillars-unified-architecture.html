@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>igarle 六大核心引擎「集百家之所长」架构与机制图</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --blue: #58a6ff;
+      --cyan: #39c5cf;
+      --green: #3fb950;
+      --amber: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 26px 24px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--text); border-color: var(--blue); background: #1c2430; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 18px 20px 20px; margin-bottom: 24px;
+    }
+    .card.hidden { display: none; }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-head h2 { margin: 0; font-size: 16px; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+    svg { width: 100%; height: auto; display: block; background: #0b0f14; border: 1px solid #21262d; border-radius: 8px; }
+    .note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>igarle 六大核心引擎「集百家之所长」全景架构与机制流转图</h1>
+    <p class="sub">从 LLM 自主找指数与个股，到证据冻结、三日研究、账户执行和复盘。<a href="../../docs/design.md" style="color:inherit">阅读产品设计</a></p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="show('all', this)">显示全部三图</button>
+    <button class="tab-btn" onclick="show('overview', this)">图 1 · 六大引擎端到端闭环总架构</button>
+    <button class="tab-btn" onclick="show('decision-flow', this)">图 2 · 证据→分布→仓位→四层决策漏斗数学流</button>
+    <button class="tab-btn" onclick="show('memory-evolution', this)">图 3 · 五层双时态记忆与快/中/慢三速进化环</button>
+  </div>
+
+  <!-- VIEW 1 -->
+  <section id="overview" class="card">
+    <div class="card-head">
+      <h2>图 1｜igarle 六大核心引擎端到端闭环全景（研究沙箱 / 确定性量化 / 硬风控 / 双时态底座 / 三速进化）</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#bc8cff"></i>AI 隔离推理域（零写账/发单权）</span>
+        <span><i class="dot" style="background:#58a6ff"></i>确定性量化与统计域</span>
+        <span><i class="dot" style="background:#f85149"></i>独立 CRO 硬风控与审批域</span>
+        <span><i class="dot" style="background:#39c5cf"></i>五层双时态记忆总线</span>
+        <span><i class="dot" style="background:#3fb950"></i>三速安全进化闭环</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 1240 590" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs>
+        <marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#8b949e"/></marker>
+        <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#3fb950"/></marker>
+        <marker id="m-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#39c5cf"/></marker>
+        <marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#f85149"/></marker>
+      </defs>
+
+      <!-- Top feedback banner: P6 Three-Speed Evolution -->
+      <rect x="20" y="18" width="1200" height="86" rx="8" fill="#0f2318" stroke="#3fb950" stroke-width="1.5"/>
+      <text x="38" y="40" fill="#3fb950" font-size="13" font-weight="700">Pillar 6｜三速安全自进化引擎（唯一允许写回未来版本参数的受控外环）</text>
+      <rect x="38" y="50" width="365" height="42" rx="5" fill="#161b22" stroke="#3fb950" stroke-dasharray="3 2"/>
+      <text x="220" y="68" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">Fast Loop（天–周｜纯统计·零 LLM 自改写）</text>
+      <text x="220" y="84" text-anchor="middle" fill="#8b949e" font-size="10">滚动低自由度校准 · 波动/Regime 限速缩放 · 漂移哨兵回退</text>
+
+      <rect x="422" y="50" width="390" height="42" rx="5" fill="#161b22" stroke="#3fb950"/>
+      <text x="617" y="68" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">Medium Loop（月–季｜假设生成 + RBC + 影子赛马）</text>
+      <text x="617" y="84" text-anchor="middle" fill="#8b949e" font-size="10">ReasoningBank/GEPA/RD-Agent → RBC随机块消融 → WRC/RW → 审批</text>
+
+      <rect x="832" y="50" width="370" height="42" rx="5" fill="#161b22" stroke="#3fb950" stroke-dasharray="6 3"/>
+      <text x="1017" y="68" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">Slow Loop（半年–年｜底座换代与适当评分 RLVR）</text>
+      <text x="1017" y="84" text-anchor="middle" fill="#8b949e" font-size="10">跨 Regime 真实前瞻标签达标后评测新底座 / Modified-GRPO / CRPS</text>
+
+      <!-- Main Horizontal 4 Pillars y=145..365 -->
+      <!-- Pillar 1: Analyze -->
+      <rect x="20" y="146" width="272" height="222" rx="8" fill="#181424" stroke="#bc8cff" stroke-width="1.5"/>
+      <text x="156" y="170" text-anchor="middle" fill="#bc8cff" font-size="13.5" font-weight="700">Pillar 1｜怎么分析</text>
+      <text x="156" y="188" text-anchor="middle" fill="#8b949e" font-size="10.5">只读沙箱 · 禁触账户与长期记忆</text>
+      <g font-size="11" fill="#e6edf3">
+        <rect x="34" y="200" width="244" height="32" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="156" y="220" text-anchor="middle">点时目录与扫描 → LLM 找指数与个股</text>
+        <rect x="34" y="240" width="244" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="156" y="261" text-anchor="middle">核覆盖、股类与 ETF 映射 → 冻结名单</text>
+        <rect x="34" y="282" width="244" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="156" y="303" text-anchor="middle">双模式研究、竞争假设及证伪</text>
+        <rect x="34" y="324" width="244" height="32" rx="4" fill="#161b22" stroke="#39c5cf"/>
+        <text x="156" y="344" text-anchor="middle" fill="#39c5cf">证据去重、补证和发布读回</text>
+      </g>
+
+      <!-- Pillar 2: Forecast -->
+      <rect x="320" y="146" width="276" height="222" rx="8" fill="#132033" stroke="#58a6ff" stroke-width="1.5"/>
+      <text x="458" y="170" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="700">Pillar 2｜怎么预测</text>
+      <text x="458" y="188" text-anchor="middle" fill="#8b949e" font-size="10.5">首期三日 · 标的按场冻结</text>
+      <g font-size="11" fill="#e6edf3">
+        <rect x="334" y="200" width="248" height="32" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="458" y="220" text-anchor="middle">Outside View 参考类基率 p₀ + 市场/期权先验</text>
+        <rect x="334" y="240" width="248" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="458" y="261" text-anchor="middle">量化基准 F_Qnt + 费米情景 LLM 残差 Δμ,J</text>
+        <rect x="334" y="282" width="248" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="458" y="303" text-anchor="middle">异构分布池化 F_mix → Log-Odds 校准 p*</text>
+        <rect x="334" y="324" width="248" height="32" rx="4" fill="#161b22" stroke="#58a6ff"/>
+        <text x="458" y="344" text-anchor="middle" fill="#58a6ff">同分布导出 P(R&gt;0), E[R], 分位数 + 软硬弃权</text>
+      </g>
+
+      <!-- Pillar 3: Sizing -->
+      <rect x="624" y="146" width="276" height="222" rx="8" fill="#132033" stroke="#58a6ff" stroke-width="1.5"/>
+      <text x="762" y="170" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="700">Pillar 3｜怎么确定仓位</text>
+      <text x="762" y="188" text-anchor="middle" fill="#8b949e" font-size="10.5">行情锚点 B → 持有路径 · 接管快照 → 股数</text>
+      <g font-size="11" fill="#e6edf3">
+        <rect x="638" y="200" width="248" height="32" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="762" y="220" text-anchor="middle">收缩净期望 n_i=ρμ−c, e_i=n_i−λ·下行风险</text>
+        <rect x="638" y="240" width="248" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="762" y="261" text-anchor="middle">HRP / 因子组最大值封顶（防同主题叠仓）</text>
+        <rect x="638" y="282" width="248" height="34" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="762" y="303" text-anchor="middle">GP 前瞻 Aim + L1 无交易带（防日频洗盘）</text>
+        <rect x="638" y="324" width="248" height="32" rx="4" fill="#161b22" stroke="#d29922"/>
+        <text x="762" y="344" text-anchor="middle" fill="#d29922">线性化 CVaR + 小账户整股 MILP / 核验碎股</text>
+      </g>
+
+      <!-- Pillar 4: Decide -->
+      <rect x="928" y="146" width="292" height="222" rx="8" fill="#241316" stroke="#f85149" stroke-width="1.5"/>
+      <text x="1074" y="170" text-anchor="middle" fill="#f85149" font-size="13.5" font-weight="700">Pillar 4｜怎么决策</text>
+      <text x="1074" y="188" text-anchor="middle" fill="#8b949e" font-size="10.5">个人三视图 · 四层决策</text>
+      <g font-size="11" fill="#e6edf3">
+        <rect x="942" y="200" width="264" height="32" rx="4" fill="#161b22" stroke="#30363d"/>
+        <text x="1074" y="220" text-anchor="middle">① 认知盲审锁证伪 → ② 策略 ΔU 唯一活跃目标</text>
+        <rect x="942" y="240" width="264" height="34" rx="4" fill="#2a1215" stroke="#f85149"/>
+        <text x="1074" y="261" text-anchor="middle" fill="#f85149" font-weight="600">③ 代码化 CRO 硬否决（人工不可覆盖）</text>
+        <rect x="942" y="282" width="264" height="34" rx="4" fill="#161b22" stroke="#d29922"/>
+        <text x="1074" y="303" text-anchor="middle">④ 影响半径 × 不确定性 3×3 分级审批</text>
+        <rect x="942" y="324" width="264" height="32" rx="4" fill="#161b22" stroke="#3fb950"/>
+        <text x="1074" y="344" text-anchor="middle" fill="#3fb950">到期撤余 · 越窗实成仍入账</text>
+      </g>
+
+      <!-- Horizontal arrows between P1..P4 -->
+      <line x1="292" y1="257" x2="318" y2="257" stroke="#8b949e" stroke-width="2" marker-end="url(#m-gray)"/>
+      <line x1="596" y1="257" x2="622" y2="257" stroke="#8b949e" stroke-width="2" marker-end="url(#m-gray)"/>
+      <line x1="900" y1="257" x2="926" y2="257" stroke="#8b949e" stroke-width="2" marker-end="url(#m-gray)"/>
+
+      <!-- Bottom Horizontal Bus: Pillar 5 Bi-Temporal 5-Layer Memory -->
+      <rect x="20" y="422" width="1200" height="148" rx="8" fill="#101f26" stroke="#39c5cf" stroke-width="1.5"/>
+      <text x="38" y="446" fill="#39c5cf" font-size="13" font-weight="700">Pillar 5｜五层双时态信息与记忆总线（valid_time × available_at × acquired_at × commit_seq · PIT 防前视重放）</text>
+
+      <g font-size="10.5">
+        <rect x="36" y="460" width="218" height="94" rx="6" fill="#161b22" stroke="#39c5cf"/>
+        <text x="145" y="480" text-anchor="middle" fill="#39c5cf" font-weight="700">层① 双时态市场/财务事实库</text>
+        <text x="145" y="500" text-anchor="middle" fill="#e6edf3">官方 O/C · 拆股 · 财报修订</text>
+        <text x="145" y="518" text-anchor="middle" fill="#e6edf3">宏观 vintage · PIT 证券主档</text>
+        <text x="145" y="538" text-anchor="middle" fill="#8b949e" font-size="9.5">追加 supersedes，绝不覆盖旧切面</text>
+
+        <rect x="272" y="460" width="218" height="94" rx="6" fill="#161b22" stroke="#39c5cf"/>
+        <text x="381" y="480" text-anchor="middle" fill="#39c5cf" font-weight="700">层② 根证据血缘与引文图</text>
+        <text x="381" y="500" text-anchor="middle" fill="#e6edf3">W3C PROV 根去重与原文坐标</text>
+        <text x="381" y="518" text-anchor="middle" fill="#e6edf3">正向追踪源修订/撤权波及面</text>
+        <text x="381" y="538" text-anchor="middle" fill="#8b949e" font-size="9.5">权限下推检索 · 许可到期可清除</text>
+
+        <rect x="508" y="460" width="224" height="94" rx="6" fill="#161b22" stroke="#39c5cf"/>
+        <text x="620" y="480" text-anchor="middle" fill="#39c5cf" font-weight="700">层③ 事前冻结决策日志</text>
+        <text x="620" y="500" text-anchor="middle" fill="#e6edf3">逐路线冻结状态与发布读回</text>
+        <text x="620" y="518" text-anchor="middle" fill="#e6edf3">行情锚点 B · 接管快照及归因终点</text>
+        <text x="620" y="538" text-anchor="middle" fill="#8b949e" font-size="9.5">先盲评过程，再揭盈亏防 Resulting</text>
+
+        <rect x="750" y="460" width="218" height="94" rx="6" fill="#161b22" stroke="#d29922"/>
+        <text x="859" y="480" text-anchor="middle" fill="#d29922" font-weight="700">层④ 分层衰减情景记忆</text>
+        <text x="859" y="500" text-anchor="middle" fill="#e6edf3">浅(新闻)/中(财季)/深(制度)卡</text>
+        <text x="859" y="518" text-anchor="middle" fill="#e6edf3">2^(-age/half_life) 仅控排序</text>
+        <text x="859" y="538" text-anchor="middle" fill="#8b949e" font-size="9.5">单场 ≤4 条 · 冲突组全进或全出</text>
+
+        <rect x="986" y="460" width="218" height="94" rx="6" fill="#161b22" stroke="#3fb950"/>
+        <text x="1095" y="480" text-anchor="middle" fill="#3fb950" font-weight="700">层⑤ 审批隔离程序/经验库</text>
+        <text x="1095" y="500" text-anchor="middle" fill="#e6edf3">已批策略版本 + RBC 胜出经验</text>
+        <text x="1095" y="518" text-anchor="middle" fill="#e6edf3">模型提交候选，本人确认后生效</text>
+        <text x="1095" y="538" text-anchor="middle" fill="#8b949e" font-size="9.5">兼容失效即回退或无目标观察</text>
+      </g>
+
+      <!-- Vertical connectors between Bus and P1..P4 -->
+      <line x1="156" y1="368" x2="156" y2="420" stroke="#39c5cf" stroke-width="1.4" marker-end="url(#m-cyan)" marker-start="url(#m-cyan)"/>
+      <line x1="458" y1="368" x2="458" y2="420" stroke="#39c5cf" stroke-width="1.4" marker-end="url(#m-cyan)" marker-start="url(#m-cyan)"/>
+      <line x1="762" y1="368" x2="762" y2="420" stroke="#39c5cf" stroke-width="1.4" marker-end="url(#m-cyan)" marker-start="url(#m-cyan)"/>
+      <line x1="1074" y1="368" x2="1074" y2="420" stroke="#39c5cf" stroke-width="1.4" marker-end="url(#m-cyan)" marker-start="url(#m-cyan)"/>
+
+      <!-- Feedback arrows from P6 to P1..P4 and from P5 to P6 -->
+      <line x1="156" y1="104" x2="156" y2="144" stroke="#3fb950" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#m-green)"/>
+      <line x1="458" y1="104" x2="458" y2="144" stroke="#3fb950" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#m-green)"/>
+      <line x1="762" y1="104" x2="762" y2="144" stroke="#3fb950" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#m-green)"/>
+      <line x1="1074" y1="104" x2="1074" y2="144" stroke="#3fb950" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#m-green)"/>
+      <text x="615" y="132" text-anchor="middle" fill="#3fb950" font-size="10.5">成熟标签与归因经层③回流 → 仅版本化发布到「未来机会」（绝不倒改历史切面）</text>
+    </svg>
+  </section>
+
+  <!-- VIEW 2 -->
+  <section id="decision-flow" class="card">
+    <div class="card-head">
+      <h2>图 2｜从「原始证据」到「可执行订单」核心数学与硬门禁流转链</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#58a6ff"></i>数学变换节点</span>
+        <span><i class="dot" style="background:#d29922"></i>分流 / 弃权 / 不动分支</span>
+        <span><i class="dot" style="background:#f85149"></i>硬否决不可覆盖</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 1240 460" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <!-- Row 1: Forecasting Math -->
+      <text x="24" y="28" fill="#58a6ff" font-size="12.5" font-weight="700">阶段 A｜预测合成（保证方向概率 p* 与期望收益 E[R] 来自同一校准后分布）</text>
+
+      <g transform="translate(24,42)">
+        <rect width="195" height="78" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="97" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">1. Outside View 先验</text>
+        <text x="97" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">p₀ = (k + κ·p_parent)/(n+κ)</text>
+        <text x="97" y="62" text-anchor="middle" fill="#8b949e" font-size="9.5">合格事件盘口按 log-odds 混合</text>
+      </g>
+
+      <g transform="translate(245,42)">
+        <rect width="215" height="78" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="107" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">2. 量化基准 + LLM 残差</text>
+        <text x="107" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">X_s = μ₀,s + Δμ_s + a_sε + J_s</text>
+        <text x="107" y="62" text-anchor="middle" fill="#8b949e" font-size="9.5">情景权 π_s ∝ π₀,s·exp(Σ δ_e,s)</text>
+      </g>
+
+      <g transform="translate(486,42)">
+        <rect width="225" height="78" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="112" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">3. 异构池化 + Log-Odds 校准</text>
+        <text x="112" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">F_mix = Σ w_j F_j</text>
+        <text x="112" y="62" text-anchor="middle" fill="#e6edf3" font-size="10.5">p* = σ(a + b·logit(1−F_mix(0)))</text>
+      </g>
+
+      <g transform="translate(737,42)">
+        <rect width="235" height="78" rx="6" fill="#161b22" stroke="#3fb950"/>
+        <text x="117" y="22" text-anchor="middle" fill="#3fb950" font-size="11.5" font-weight="600">4. 双侧条件重加权终分布</text>
+        <text x="117" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">E[R] = p*E[R|R&gt;0] + (1−p*)E[R|R≤0]</text>
+        <text x="117" y="62" text-anchor="middle" fill="#8b949e" font-size="9.5">发布 p*、E[R]、分位数 · 到期算 CRPS</text>
+      </g>
+
+      <g transform="translate(998,42)">
+        <rect width="218" height="78" rx="6" fill="#211c11" stroke="#d29922"/>
+        <text x="109" y="22" text-anchor="middle" fill="#d29922" font-size="11.5" font-weight="600">5. 软硬双弃权门禁</text>
+        <text x="109" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">缺根/缺价/超时 → 硬弃权</text>
+        <text x="109" y="62" text-anchor="middle" fill="#e6edf3" font-size="10.5">高分歧/高漂移 → 风险-覆盖拒绝</text>
+      </g>
+
+      <line x1="219" y1="81" x2="243" y2="81" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="460" y1="81" x2="484" y2="81" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="711" y1="81" x2="735" y2="81" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="972" y1="81" x2="996" y2="81" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+
+      <!-- Connector down -->
+      <path d="M 854 120 L 854 148 L 122 148 L 122 174" fill="none" stroke="#3fb950" stroke-width="1.6" marker-end="url(#m-green)"/>
+
+      <!-- Row 2: Sizing Math -->
+      <text x="24" y="166" fill="#58a6ff" font-size="12.5" font-weight="700">阶段 B｜在 B 冻结路径，按接管、续持与实际退出规则估账户净效用</text>
+
+      <g transform="translate(24,178)">
+        <rect width="215" height="84" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="107" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">6. 收缩净期望与下行折扣</text>
+        <text x="107" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">n_i = ρ·μ_i − c_i</text>
+        <text x="107" y="59" text-anchor="middle" fill="#e6edf3" font-size="10.5">e_i = n_i − λ·E[max(−R_i, 0)]</text>
+        <text x="107" y="75" text-anchor="middle" fill="#8b949e" font-size="9.5">须 n_i&gt;0 且 e_i&gt;0 才具增仓资格</text>
+      </g>
+
+      <g transform="translate(265,178)">
+        <rect width="225" height="84" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="112" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">7. HRP + 组预算最大值封顶</text>
+        <text x="112" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">s_G = max_{i∈G} s_i（非求和！）</text>
+        <text x="112" y="59" text-anchor="middle" fill="#e6edf3" font-size="10.5">组内按 h_i^{HRP} · s_i 归一化</text>
+        <text x="112" y="75" text-anchor="middle" fill="#8b949e" font-size="9.5">全体旧仓纳入波动与穿透 Aw≤b</text>
+      </g>
+
+      <g transform="translate(516,178)">
+        <rect width="235" height="84" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="117" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">8. GP 前瞻 Aim + 无交易带</text>
+        <text x="117" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">a^aim = Σ ω_k a_{t,k}（衰减 φ^k）</text>
+        <text x="117" y="59" text-anchor="middle" fill="#e6edf3" font-size="10.5">min ½d(w−y)² + κ|w−w⁰|</text>
+        <text x="117" y="75" text-anchor="middle" fill="#d29922" font-size="9.5">带内落「主动不动」抑日频洗盘</text>
+      </g>
+
+      <g transform="translate(777,178)">
+        <rect width="210" height="84" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="105" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">9. 线性化情景 CVaR</text>
+        <text x="105" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">v + Σ p_s u_s/(1−α) ≤ L_max</text>
+        <text x="105" y="59" text-anchor="middle" fill="#e6edf3" font-size="10.5">u_s ≥ max(0, −r_sᵀw − v)</text>
+        <text x="105" y="75" text-anchor="middle" fill="#8b949e" font-size="9.5">含财报跳空与压力日期块</text>
+      </g>
+
+      <g transform="translate(1013,178)">
+        <rect width="203" height="84" rx="6" fill="#161b22" stroke="#3fb950"/>
+        <text x="101" y="22" text-anchor="middle" fill="#3fb950" font-size="11.5" font-weight="600">10. 整股 MILP / 碎股映射</text>
+        <text x="101" y="42" text-anchor="middle" fill="#e6edf3" font-size="10.5">min Σ a|m·q−Vw*| + 成本</text>
+        <text x="101" y="59" text-anchor="middle" fill="#e6edf3" font-size="10.5">可变更仓位、可卖量与参与率</text>
+        <text x="101" y="75" text-anchor="middle" fill="#8b949e" font-size="9.5">重验限额与已证可用现金</text>
+      </g>
+
+      <line x1="239" y1="220" x2="263" y2="220" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="490" y1="220" x2="514" y2="220" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="751" y1="220" x2="775" y2="220" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="987" y1="220" x2="1011" y2="220" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+
+      <!-- Connector down to Row 3 -->
+      <path d="M 1114 262 L 1114 292 L 155 292 L 155 318" fill="none" stroke="#f85149" stroke-width="1.6" marker-end="url(#m-red)"/>
+
+      <!-- Row 3: Decision & Hard CRO Funnel -->
+      <text x="24" y="310" fill="#f85149" font-size="12.5" font-weight="700">阶段 C｜研究调仓、到期卖出与保护减仓各核提交窗</text>
+
+      <g transform="translate(24,322)">
+        <rect width="265" height="114" rx="6" fill="#161b22" stroke="#58a6ff"/>
+        <text x="132" y="22" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="600">候选净效用与接管快照</text>
+        <text x="132" y="44" text-anchor="middle" fill="#e6edf3" font-size="10.5">ΔU = E[R_cand−R_hold]−ΔCost−ΔRisk</text>
+        <text x="132" y="64" text-anchor="middle" fill="#e6edf3" font-size="10.5">旧单实成归旧场，计入新场期初</text>
+        <text x="132" y="84" text-anchor="middle" fill="#e6edf3" font-size="10.5">目标、审批与 H/R/P 共用接管事实</text>
+        <text x="132" y="103" text-anchor="middle" fill="#8b949e" font-size="9.5">激活前原子核水位，重算沿用原截止</text>
+      </g>
+
+      <g transform="translate(318,322)">
+        <rect width="285" height="114" rx="6" fill="#2a1215" stroke="#f85149" stroke-width="1.5"/>
+        <text x="142" y="22" text-anchor="middle" fill="#f85149" font-size="11.5" font-weight="700">代码化 CRO 硬门禁（最高否决权）</text>
+        <text x="14" y="44" fill="#e6edf3" font-size="10.5">• 回撤阶梯: d_warn缩额 / d_stop禁新 / d_reduce减仓</text>
+        <text x="14" y="64" fill="#e6edf3" font-size="10.5">• 获准的到期卖出盘中重验至 E−5 分钟</text>
+        <text x="14" y="84" fill="#e6edf3" font-size="10.5">• 从基础档检查部分成交、现金与风险限额</text>
+        <text x="14" y="103" fill="#f85149" font-size="10" font-weight="600">✗ 任一硬拦截触发，人工审批一律不可强行放行</text>
+      </g>
+
+      <g transform="translate(632,322)">
+        <rect width="280" height="114" rx="6" fill="#211c11" stroke="#d29922"/>
+        <text x="140" y="22" text-anchor="middle" fill="#d29922" font-size="11.5" font-weight="600">影响半径 × 不确定性分级审批</text>
+        <text x="14" y="44" fill="#e6edf3" font-size="10.5">• 低×低：原授权包络内自动 + 持续监督</text>
+        <text x="14" y="64" fill="#e6edf3" font-size="10.5">• 中档绑定目标、接管水位、风险与时限</text>
+        <text x="14" y="84" fill="#e6edf3" font-size="10.5">• 高档：仅观察或按授权保护性减险</text>
+        <text x="14" y="103" fill="#8b949e" font-size="9.5">按影响半径与不确定性取较严一档</text>
+      </g>
+
+      <g transform="translate(940,322)">
+        <rect width="276" height="114" rx="6" fill="#0f2418" stroke="#3fb950"/>
+        <text x="138" y="22" text-anchor="middle" fill="#3fb950" font-size="11.5" font-weight="700">唯一出站网关与原单对账</text>
+        <text x="14" y="44" fill="#e6edf3" font-size="10.5">• 首次交付传输与停发请求串行裁决</text>
+        <text x="14" y="64" fill="#e6edf3" font-size="10.5">• 封住旧出口后确认已停发</text>
+        <text x="14" y="84" fill="#e6edf3" font-size="10.5">• 已交付或状态未知时保留占用</text>
+        <text x="14" y="103" fill="#3fb950" font-size="9.5">卖出实成并对账后方可用释放额度</text>
+      </g>
+
+      <line x1="289" y1="379" x2="316" y2="379" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="603" y1="379" x2="630" y2="379" stroke="#8b949e" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="912" y1="379" x2="938" y2="379" stroke="#3fb950" stroke-width="1.6" marker-end="url(#m-green)"/>
+    </svg>
+    <p class="note">比例限额因执行成本拦截常规降险时，按独立授权核只减仓。使用同一盯市价格同时核费后权重、加回可证成本的权重及累计成本限额。</p>
+  </section>
+
+  <!-- VIEW 3 -->
+  <section id="memory-evolution" class="card">
+    <div class="card-head">
+      <h2>图 3｜防前视双时态记忆边界与「快 / 中 / 慢」三速安全自进化闭环</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#3fb950"></i>自动确定性回路（Fast）</span>
+        <span><i class="dot" style="background:#58a6ff"></i>离线+随机块+影子+多重检验（Medium）</span>
+        <span><i class="dot" style="background:#bc8cff"></i>跨 Regime 标签驱动（Slow）</span>
+        <span><i class="dot" style="background:#f85149"></i>禁止自写回护栏</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 1240 440" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <!-- Left: Mature Labels & Audit Input -->
+      <rect x="24" y="34" width="230" height="372" rx="8" fill="#101f26" stroke="#39c5cf" stroke-width="1.5"/>
+      <text x="139" y="60" text-anchor="middle" fill="#39c5cf" font-size="12.5" font-weight="700">双时态已成熟真值入口</text>
+      <text x="139" y="80" text-anchor="middle" fill="#8b949e" font-size="10">严格按 label_available_at 放行</text>
+
+      <rect x="40" y="98" width="198" height="62" rx="5" fill="#161b22" stroke="#30363d"/>
+      <text x="139" y="120" text-anchor="middle" fill="#e6edf3" font-size="11">到期官方 O/C 价格标签</text>
+      <text x="139" y="140" text-anchor="middle" fill="#8b949e" font-size="10">Brier / Log / CRPS / 覆盖</text>
+
+      <rect x="40" y="176" width="198" height="62" rx="5" fill="#161b22" stroke="#30363d"/>
+      <text x="139" y="198" text-anchor="middle" fill="#e6edf3" font-size="11">接管截断归因与连续账本</text>
+      <text x="139" y="218" text-anchor="middle" fill="#8b949e" font-size="10">窗内／窗外实成 · TWRR · IS</text>
+
+      <rect x="40" y="254" width="198" height="62" rx="5" fill="#161b22" stroke="#30363d"/>
+      <text x="139" y="276" text-anchor="middle" fill="#e6edf3" font-size="11">盲过程复盘 + 哨兵日志</text>
+      <text x="139" y="296" text-anchor="middle" fill="#8b949e" font-size="10">成败轨迹 / 漂移差分 / 费用</text>
+
+      <rect x="40" y="332" width="198" height="56" rx="5" fill="#2a1215" stroke="#f85149" stroke-dasharray="4 2"/>
+      <text x="139" y="355" text-anchor="middle" fill="#f85149" font-size="10.5" font-weight="600">✗ 绝对禁区</text>
+      <text x="139" y="374" text-anchor="middle" fill="#e6edf3" font-size="9.5">LLM 不得直接改生效策略/经验</text>
+
+      <!-- Middle: Three Speed Loops -->
+      <!-- Fast Loop -->
+      <rect x="296" y="34" width="615" height="106" rx="8" fill="#0f2318" stroke="#3fb950" stroke-width="1.5"/>
+      <text x="314" y="58" fill="#3fb950" font-size="12.5" font-weight="700">① Fast Loop（天–周｜纯统计·零 LLM 自改写·确定性可回退）</text>
+      <text x="314" y="80" fill="#e6edf3" font-size="11">• 滚动低自由度校准器（Platt / Temp 向基线收缩）→ 样本不足回退恒等/基线</text>
+      <text x="314" y="100" fill="#e6edf3" font-size="11">• 日度波动/Regime 过滤状态机（带滞回与最短驻留，禁平滑）→ 限速风险缩放</text>
+      <text x="314" y="120" fill="#e6edf3" font-size="11">• 数据/模型静默更新哨兵 → 软降权或硬阻断，自动退回上个合法兼容版本</text>
+
+      <!-- Medium Loop -->
+      <rect x="296" y="160" width="615" height="132" rx="8" fill="#132033" stroke="#58a6ff" stroke-width="1.5"/>
+      <text x="314" y="184" fill="#58a6ff" font-size="12.5" font-weight="700">② Medium Loop（月–季｜假设生成 → 随机块消融 → 前瞻影子 → 多重检验）</text>
+      <text x="314" y="206" fill="#e6edf3" font-size="11">1. 隔离研究区生成候选：ReasoningBank / GEPA / DSPy / ACE / RD-Agent(Q)（记全部失败尝试）</text>
+      <text x="314" y="226" fill="#e6edf3" font-size="11">2. 离线防污染点时复算 + 经验库 RBC 随机块消融（对比「无经验 vs 全量 vs 筛后」，上限 4 条）</text>
+      <text x="314" y="246" fill="#e6edf3" font-size="11">3. 同场前瞻影子赛马（同信息集/预算/R/P 成交模型；全计划回落基线防择易刷分）</text>
+      <text x="314" y="266" fill="#e6edf3" font-size="11">4. 日期块 WRC / Romano–Wolf 多重检验 → 独立验证者复核 → 有限 Paper → 人工启用</text>
+      <text x="314" y="283" fill="#d29922" font-size="10">★ 凡看过结果的验证窗口立即转为开发集，修改版必须另找未来独立窗口</text>
+
+      <!-- Slow Loop -->
+      <rect x="296" y="312" width="615" height="94" rx="8" fill="#181424" stroke="#bc8cff" stroke-width="1.5"/>
+      <text x="314" y="336" fill="#bc8cff" font-size="12.5" font-weight="700">③ Slow Loop（半年–年｜底座模型换代与严格适当评分 RLVR）</text>
+      <text x="314" y="358" fill="#e6edf3" font-size="11">• 触发前提：积累跨多市场 Regime 的足够真实前瞻独立事件块（单日多股不计独立）</text>
+      <text x="314" y="378" fill="#e6edf3" font-size="11">• 先测「新底座+同流程」再测 SFT/DPO/Modified-GRPO（奖励用 −Brier / 有界 Log / −CRPS）</text>
+      <text x="314" y="396" fill="#8b949e" font-size="10">• 严防标准 GRPO 组归一化过度自信崩塌；仍须过 Medium Loop 影子与有限 Paper 门禁</text>
+
+      <!-- Right: Future Production Registry -->
+      <rect x="954" y="34" width="262" height="372" rx="8" fill="#0f2418" stroke="#3fb950" stroke-width="1.5"/>
+      <text x="1085" y="60" text-anchor="middle" fill="#3fb950" font-size="12.5" font-weight="700">版本化生产注册表</text>
+      <text x="1085" y="80" text-anchor="middle" fill="#8b949e" font-size="10">仅作用于尚未冻结的未来机会</text>
+
+      <rect x="970" y="102" width="230" height="58" rx="5" fill="#161b22" stroke="#3fb950"/>
+      <text x="1085" y="124" text-anchor="middle" fill="#e6edf3" font-size="11">校准器 &amp; 风险缩放参数版</text>
+      <text x="1085" y="144" text-anchor="middle" fill="#8b949e" font-size="9.5">Fast 批准边界内自动滚动</text>
+
+      <rect x="970" y="178" width="230" height="68" rx="5" fill="#161b22" stroke="#58a6ff"/>
+      <text x="1085" y="200" text-anchor="middle" fill="#e6edf3" font-size="11">程序化策略 &amp; 提示/特征版</text>
+      <text x="1085" y="218" text-anchor="middle" fill="#e6edf3" font-size="10.5">+ RBC 胜出经验块（层⑤）</text>
+      <text x="1085" y="236" text-anchor="middle" fill="#8b949e" font-size="9.5">实验通过 + 本人确认</text>
+
+      <rect x="970" y="264" width="230" height="58" rx="5" fill="#161b22" stroke="#bc8cff"/>
+      <text x="1085" y="286" text-anchor="middle" fill="#e6edf3" font-size="11">新底座 / 后训练模型版</text>
+      <text x="1085" y="306" text-anchor="middle" fill="#8b949e" font-size="9.5">带知识截止证明与哨兵基准</text>
+
+      <rect x="970" y="338" width="230" height="52" rx="5" fill="#211c11" stroke="#d29922"/>
+      <text x="1085" y="360" text-anchor="middle" fill="#d29922" font-size="11" font-weight="600">一键回退 / 无目标观察</text>
+      <text x="1085" y="378" text-anchor="middle" fill="#8b949e" font-size="9.5">兼容不满足时绝不带病运行</text>
+
+      <!-- Connecting arrows -->
+      <line x1="254" y1="88" x2="294" y2="88" stroke="#3fb950" stroke-width="1.6" marker-end="url(#m-green)"/>
+      <line x1="254" y1="226" x2="294" y2="226" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="254" y1="358" x2="294" y2="358" stroke="#bc8cff" stroke-width="1.6" marker-end="url(#m-gray)"/>
+
+      <line x1="911" y1="88" x2="952" y2="128" stroke="#3fb950" stroke-width="1.6" marker-end="url(#m-green)"/>
+      <line x1="911" y1="226" x2="952" y2="212" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#m-gray)"/>
+      <line x1="911" y1="358" x2="952" y2="294" stroke="#bc8cff" stroke-width="1.6" marker-end="url(#m-gray)"/>
+    </svg>
+    <p class="note">注：Fed SR 26-2（2026）已取代 SR 11-7 强调按模型风险定治理强度；三速分层让天级风险保护快、月级策略升级稳、年级范式跃迁不炸库。</p>
+  </section>
+</div>
+<script>
+  function show(id, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['overview', 'decision-flow', 'memory-evolution'].forEach(k => {
+      const el = document.getElementById(k);
+      if (id === 'all' || id === k) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    });
+  }
+</script>
+</body>
+</html>
